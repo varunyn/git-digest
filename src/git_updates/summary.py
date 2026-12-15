@@ -89,6 +89,8 @@ def _raw_context(summaries: list[RepoSummary], *, skip_unchanged: bool = False) 
                 lines.append(
                     f"    - {c.date_iso}  {c.sha_short}{ref_part}  {c.author}: {c.subject}"
                 )
+            if s.commits_omitted:
+                lines.append(f"    … and {s.commits_omitted} more not shown")
         elif s.since_last_run:
             lines.append("  No new commits since last run.")
         if s.tags_since_last_run:
@@ -126,6 +128,7 @@ def _report_data(
                 "tags_since_last_run": summary.tags_since_last_run,
                 "head_sha": summary.head_sha,
                 "newest_tag_date": summary.newest_tag_date,
+                "commits_omitted": summary.commits_omitted,
                 "signals": signals.split("; ") if signals else [],
                 "commits": [
                     {
@@ -207,6 +210,8 @@ def format_markdown_report(
                     f"- `{commit.sha_short}` {commit.subject} — {commit.author} "
                     f"({commit.date_iso}){refs}"
                 )
+            if summary.commits_omitted:
+                lines.append(f"- … and {summary.commits_omitted} more not shown")
         elif summary.since_last_run:
             lines.extend(["", "No new commits since last run."])
         if summary.tags:
@@ -270,6 +275,8 @@ def _format_text_report(
                 lines.append(
                     f"    - {c.date_iso}  {c.sha_short}{ref_part}  {c.author}: {c.subject}"
                 )
+            if s.commits_omitted:
+                lines.append(f"    … and {s.commits_omitted} more not shown")
         elif s.since_last_run:
             lines.append("  No new commits since last run.")
         if s.tags_since_last_run:
@@ -368,7 +375,7 @@ def format_report_with_ai(
     if not ai_text:
         return format_report(summaries, title=title, skip_unchanged=skip_unchanged)
 
-    lines: list[str] = []
+    lines = []
     if title:
         lines.append(title)
         lines.append("=" * min(60, len(title)))

@@ -57,6 +57,8 @@ class RepoSummary:
     tag_ids: list[str] = field(default_factory=list)
     # True when more unseen commits exist than the configured report limit.
     commits_truncated: bool = False
+    # How many unseen commits were left out of ``commits`` because of the limit.
+    commits_omitted: int = 0
 
     @property
     def display_name(self) -> str:
@@ -292,21 +294,23 @@ def _deepen_until_contains(repo: Repo, config: RepoConfig, target: Any, commit_s
 
 def _commits_since_sha(
     repo: Repo,
-    target: Any,
+    target: str,
     last_seen_sha: str,
     max_count: int,
-) -> tuple[list[Commit], bool]:
-    """Return unseen commits and whether the configured report limit truncated them."""
+) -> tuple[list[Commit], int]:
+    """Return up to ``max_count`` unseen commits and how many more were omitted."""
     new_commits: list[Commit] = []
+    omitted = 0
     for c in repo.iter_commits(target):
         if c.hexsha == last_seen_sha or c.hexsha.startswith(last_seen_sha):
-            return new_commits, False
+            return new_commits, omitted
         if len(new_commits) >= max_count:
-            return new_commits, True
-        new_commits.append(c)
+            omitted += 1
+        else:
+            new_commits.append(c)
     # This should only occur for a rewritten remote; the preflight ancestry check
     # normally turns that situation into an error before we get here.
-    return new_commits, False
+    return new_commits, omitted
 
 
 def fetch_repo_summary(
@@ -334,9 +338,10 @@ def fetch_repo_summary(
         if last_seen_sha:
             summary.since_last_run = True
             target = _deepen_until_contains(repo, config, target, last_seen_sha)
-            new_commits, summary.commits_truncated = _commits_since_sha(
+            new_commits, summary.commits_omitted = _commits_since_sha(
                 repo, target, last_seen_sha, config.max_commits
             )
+            summary.commits_truncated = summary.commits_omitted > 0
             if new_commits:
                 summary.head_sha = new_commits[0].hexsha
             else:
