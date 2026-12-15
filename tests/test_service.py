@@ -38,8 +38,9 @@ def test_collect_updates_changes_only_advances_state(tmp_path: Path) -> None:
     assert [c.subject for c in second[0].commits] == ["second"]
 
 
-def test_cli_and_service_share_truncation_guard(tmp_path: Path) -> None:
-    # Verifies service preserves cli.py:242 guard: truncated reports do not advance state.
+def test_truncated_report_still_advances_state(tmp_path: Path) -> None:
+    # A truncated report must still advance state, or every later run re-sends
+    # the same newest commits forever.
     from git_updates.state import load_state
 
     source = tmp_path / "src2"
@@ -56,6 +57,9 @@ def test_cli_and_service_share_truncation_guard(tmp_path: Path) -> None:
     _commit(repo, tracked, "three", "third")
     second = collect_updates(cfg, changes_only=True)
     assert second[0].commits_truncated is True
+    assert second[0].commits_omitted == 1
     state = load_state(cfg.cache_dir)
-    # state must still point at first head, not truncated head
-    assert state[str(source)]["commit_sha"] == first[0].head_sha
+    assert state[str(source)]["commit_sha"] == second[0].head_sha
+    third = collect_updates(cfg, changes_only=True)
+    assert third[0].commits == []
+    assert third[0].commits_omitted == 0

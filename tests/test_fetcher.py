@@ -64,7 +64,7 @@ def test_identity_detects_tag_created_on_an_old_commit(tmp_path: Path) -> None:
 
 
 def test_changes_only_marks_results_truncated_at_commit_limit(tmp_path: Path) -> None:
-    """Callers can preserve state when a report cannot include every new commit."""
+    """Reports say how many new commits were left out by the commit limit."""
     source_path = tmp_path / "source"
     source = Repo.init(source_path, initial_branch="main")
     tracked = source_path / "tracked.txt"
@@ -78,4 +78,5 @@ def test_changes_only_marks_results_truncated_at_commit_limit(tmp_path: Path) ->
 
     assert summary.error is None
     assert summary.commits_truncated is True
+    assert summary.commits_omitted == 1
     assert [commit.subject for commit in summary.commits] == ["third"]

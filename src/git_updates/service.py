@@ -155,7 +155,10 @@ def collect_updates(
                 last_seen_newest_tag_date=last_newest_tag_date,
             )
             summaries.append(summary)
-            if changes_only and not summary.error and not summary.commits_truncated:
+            # Always advance to the newest head, even when the report was truncated:
+            # holding state back re-sends the same newest commits on every run.
+            # The report states how many commits were omitted instead.
+            if changes_only and not summary.error:
                 entry: dict = {}
                 if summary.head_sha:
                     entry["commit_sha"] = summary.head_sha
