@@ -375,7 +375,7 @@ def format_report_with_ai(
     if not ai_text:
         return format_report(summaries, title=title, skip_unchanged=skip_unchanged)
 
-    lines: list[str] = []
+    lines = []
     if title:
         lines.append(title)
         lines.append("=" * min(60, len(title)))
